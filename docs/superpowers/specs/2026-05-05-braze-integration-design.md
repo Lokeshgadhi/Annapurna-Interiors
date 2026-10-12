@@ -1,9 +1,11 @@
-# Braze Integration Design — Aura Interiors
+# Braze Integration Design — Annapurna Interiors
+
+> Updated 19 August 2026: the production design uses Braze Web SDK 5.9.1. Push permission is requested only after a user action. Inquiry email is not an external ID, and `form_submitted` must fire only after an explicit backend success response. Earlier automatic-permission and submit-time identity notes below are retained only as historical context.
 Date: 2026-05-05
 
 ## Overview
 
-Integrate Braze Web SDK into the Aura Interiors static site to enable push notifications and user behavior tracking. The site is vanilla HTML/CSS/JS hosted on Vercel with no backend or login system.
+Integrate Braze Web SDK into the Annapurna Interiors static site to enable push notifications and user behavior tracking. The site is vanilla HTML/CSS/JS hosted on Vercel with no backend or login system.
 
 **Goals:**
 - Push notifications: re-engage anonymous visitors via browser push

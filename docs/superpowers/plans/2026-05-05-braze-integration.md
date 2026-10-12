@@ -1,8 +1,10 @@
 # Braze Integration Implementation Plan
 
+> Updated 19 August 2026: the implemented integration now uses Braze Web SDK 5.9.1, a user-initiated notification soft prompt, anonymous events, and verified-success-only form conversion rules. Any older automatic-permission or raw-email guidance below is historical and must not be followed.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Integrate Braze Web SDK into all 10 HTML pages of the Aura Interiors static site to enable anonymous push notifications and behavior event tracking.
+**Goal:** Integrate Braze Web SDK into all 10 HTML pages of the Annapurna Interiors static site to enable anonymous push notifications and behavior event tracking.
 
 **Architecture:** A single `braze-init.js` file handles SDK initialization, session open, page view tracking, and push permission request. Each HTML page sets `window.BRAZE_PAGE_NAME` inline before loading `braze-init.js`. Event hooks for clicks and form submissions are added to the existing `script.js` alongside the current Google Analytics hooks. A `service-worker.js` at the site root enables browser push delivery.
 

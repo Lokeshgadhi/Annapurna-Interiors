@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://aura-interior-app.vercel.app/sitemap.xml
+Sitemap: https://annapurnainterior.in/sitemap.xml

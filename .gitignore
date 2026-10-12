@@ -1,2 +1,7 @@
 .vercel
+.netlify
 .env*.local
+.claude/settings.local.json
+dist/
+
+node_modules/

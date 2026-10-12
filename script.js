@@ -1,311 +1,156 @@
-/* 
-  Aura Interiors - core interactivity
-*/
+/* Annapurna Interiors — shared progressive enhancement */
+(() => {
+  'use strict';
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const safely = (name, fn) => { try { fn(); } catch (error) { console.warn(`${name} unavailable`, error); } };
 
-document.addEventListener('DOMContentLoaded', () => {
+  function navigation() {
     const nav = document.querySelector('.glass-nav');
-    const mobileMenu = document.getElementById('mobile-menu');
-    const navLinks = document.querySelector('.nav-links');
-
-    // 1. Navbar Scroll Effect
-    window.addEventListener('scroll', () => {
-        if (window.scrollY > 50) {
-            nav.style.padding = '1rem 5%';
-            nav.style.background = 'rgba(9, 11, 15, 0.85)';
-            nav.style.boxShadow = '0 4px 30px rgba(0, 0, 0, 0.5)';
-        } else {
-            nav.style.padding = '1.5rem 5%';
-            nav.style.background = 'rgba(9, 11, 15, 0.7)';
-            nav.style.boxShadow = 'none';
-        }
-    }, { passive: true });
-
-    // 2. Mobile Menu Toggle
-    if (mobileMenu) {
-        mobileMenu.addEventListener('click', () => {
-            navLinks.classList.toggle('active');
-            const icon = mobileMenu.querySelector('i');
-            if (navLinks.classList.contains('active')) {
-                icon.classList.remove('fa-bars');
-                icon.classList.add('fa-xmark');
-                navLinks.style.display = 'flex';
-                navLinks.style.flexDirection = 'column';
-                navLinks.style.position = 'absolute';
-                navLinks.style.top = '100%';
-                navLinks.style.left = '0';
-                navLinks.style.width = '100%';
-                navLinks.style.background = 'rgba(9, 11, 15, 0.95)';
-                navLinks.style.padding = '2rem';
-            } else {
-                icon.classList.remove('fa-xmark');
-                icon.classList.add('fa-bars');
-                navLinks.style.display = '';
-            }
-        });
-    }
-
-    // 3. Smooth Anchor Scroll (For proper targets)
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function (e) {
-            e.preventDefault();
-            document.querySelector(this.getAttribute('href')).scrollIntoView({
-                behavior: 'smooth'
-            });
-        });
-    });
-
-    // 4. Before/After Slider
-    const rangeSlider = document.getElementById('compare-slider');
-    if (rangeSlider) {
-        rangeSlider.addEventListener('input', (e) => {
-            const sliderPos = e.target.value;
-            document.querySelector('.img-before').style.width = sliderPos + "%";
-            document.querySelector('.slider-line').style.left = sliderPos + "%";
-            document.querySelector('.slider-button').style.left = sliderPos + "%";
-            e.target.setAttribute('aria-valuetext', sliderPos + '% before');
-        });
-    }
-
-    // 5. Contact Form Submission (Google Sheets Apps Script via iframe)
-    const contactForm = document.querySelector('.contact-form');
-    if (contactForm) {
-        contactForm.addEventListener('submit', () => {
-            // Track Form Submit in Google Analytics
-            if (typeof gtag === 'function') {
-                gtag('event', 'form_submit', {
-                    'event_category': 'conversion',
-                    'event_label': 'Contact Form',
-                    'value': 1,
-                    'currency': 'INR'
-                });
-            }
-            if (typeof braze !== 'undefined') {
-                braze.logCustomEvent("form_submitted", {
-                    source_page: window.BRAZE_PAGE_NAME || document.title
-                });
-                const emailField = document.getElementById('contact-email');
-                if (emailField && emailField.value) {
-                    braze.getUser().setEmail(emailField.value);
-                }
-            }
-
-            const submitBtn = contactForm.querySelector("button[type='submit']");
-            const originalHTML = submitBtn.innerHTML;
-            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending...';
-            submitBtn.disabled = true;
-
-            const hiddenIframe = document.querySelector('iframe[name="hidden_iframe"]');
-            const onLoad = () => {
-                hiddenIframe.removeEventListener('load', onLoad);
-                submitBtn.innerHTML = '<i class="fa-solid fa-circle-check"></i> Inquiry Sent!';
-                contactForm.reset();
-                setTimeout(() => {
-                    submitBtn.innerHTML = originalHTML;
-                    submitBtn.disabled = false;
-                }, 3000);
-            };
-
-            hiddenIframe.addEventListener('load', onLoad);
-
-            // Fallback: re-enable after 8s in case iframe never fires
-            setTimeout(() => {
-                if (submitBtn.disabled) {
-                    submitBtn.innerHTML = originalHTML;
-                    submitBtn.disabled = false;
-                }
-            }, 8000);
-        });
-    }
-
-    // Google Analytics - WhatsApp Click Tracker (Inside DOMContentLoaded)
-    document.querySelectorAll('a[href*="wa.me"]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (typeof gtag === 'function') {
-                gtag('event', 'whatsapp_click', {
-                    'event_category': 'conversion',
-                    'event_label': 'WhatsApp Lead'
-                });
-            }
-            if (typeof braze !== 'undefined') {
-                braze.logCustomEvent("whatsapp_clicked", {
-                    source_page: window.BRAZE_PAGE_NAME || document.title
-                });
-            }
-        });
-    });
-
-    // Braze - Phone Click Tracker
-    document.querySelectorAll('a[href^="tel:"]').forEach(btn => {
-        btn.addEventListener('click', () => {
-            if (typeof braze !== 'undefined') {
-                braze.logCustomEvent("phone_clicked", {
-                    source_page: window.BRAZE_PAGE_NAME || document.title
-                });
-            }
-        });
-    });
-
-    // Braze - Portfolio Item Click Tracker
-    document.querySelectorAll('.portfolio-item').forEach(function (item) {
-        item.addEventListener('click', function () {
-            if (typeof braze !== 'undefined') {
-                braze.logCustomEvent("portfolio_viewed", {
-                    category: window.BRAZE_PAGE_NAME || document.title
-                });
-            }
-        });
-    });
-
-    // Google Analytics - Scroll engagement (fires once per page load)
-    let scrollTracked = false;
-    window.addEventListener('scroll', () => {
-        if (!scrollTracked && window.scrollY > 500) {
-            scrollTracked = true;
-            if (typeof gtag === 'function') {
-                gtag('event', 'scroll_depth', { 'event_category': 'engagement' });
-            }
-        }
-    }, { passive: true });
-});
-
-// 6. Page Loader Fade Out
-let loaderHidden = false;
-const hideLoader = () => {
-    if (loaderHidden) return;
-    const loader = document.querySelector('.page-loader');
-    if (loader) {
-        loader.style.opacity = '0';
-        setTimeout(() => loader.style.display = 'none', 500);
-        loaderHidden = true;
-    }
-};
-
-window.addEventListener('load', hideLoader);
-
-// Fallback: Force hide loader after 3 seconds in case of slow/failed asset loading (e.g. Unsplash placeholders)
-setTimeout(hideLoader, 3000);
-
-// 7. AI Chatbot Functionality
-document.addEventListener('DOMContentLoaded', () => {
-    const chatbotToggle = document.getElementById('chatbot-toggle');
-    const chatbotContainer = document.getElementById('chatbot-container');
-    const chatbotClose = document.getElementById('chatbot-close');
-    const chatbotInput = document.getElementById('chatbot-input');
-    const chatbotSend = document.getElementById('chatbot-send');
-    const chatbotMessages = document.getElementById('chatbot-messages');
-
-    if (!chatbotToggle || !chatbotContainer || !chatbotClose || !chatbotInput || !chatbotSend || !chatbotMessages) return;
-
-    // Toggle chatbot
-    chatbotToggle.addEventListener('click', () => {
-        chatbotContainer.classList.toggle('active');
-    });
-
-    chatbotClose.addEventListener('click', () => {
-        chatbotContainer.classList.remove('active');
-    });
-
-    // Send message function
-    const sendMessage = () => {
-        const message = chatbotInput.value.trim();
-        if (!message) return;
-
-        // Add user message
-        addMessage(message, 'user');
-        chatbotInput.value = '';
-
-        // Simulate typing
-        setTimeout(() => {
-            addMessage('Typing...', 'bot', true);
-            
-            // Get bot response
-            setTimeout(() => {
-                const response = getBotResponse(message);
-                // Remove typing indicator
-                const typingMsg = chatbotMessages.querySelector('.typing');
-                if (typingMsg) typingMsg.remove();
-                addMessage(response, 'bot');
-            }, 1000 + Math.random() * 1000); // Random delay 1-2s
-        }, 500);
+    const button = document.getElementById('mobile-menu');
+    const links = document.querySelector('.nav-links');
+    if (!nav || !button || !links) return;
+    const icon = button.querySelector('i');
+    const close = focus => {
+      links.classList.remove('active'); button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-label', 'Open navigation menu'); icon?.classList.replace('fa-xmark', 'fa-bars');
+      document.body.classList.remove('menu-open'); if (focus) button.focus();
     };
-
-    // Add message to chat
-    const addMessage = (content, type, isTyping = false) => {
-        const messageDiv = document.createElement('div');
-        messageDiv.className = `message ${type}-message${isTyping ? ' typing' : ''}`;
-        
-        const contentDiv = document.createElement('div');
-        contentDiv.className = 'message-content';
-        contentDiv.textContent = content;
-        
-        messageDiv.appendChild(contentDiv);
-        chatbotMessages.appendChild(messageDiv);
-        chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
-    };
-
-    // Bot responses
-    const getBotResponse = (userMessage) => {
-        const message = userMessage.toLowerCase();
-        
-        // Keywords and responses
-        const responses = {
-            greeting: ['hi', 'hello', 'hey', 'good morning', 'good afternoon', 'good evening'],
-            services: ['service', 'what do you do', 'offer', 'provide', 'kitchen', 'wardrobe', 'tv unit', 'dining', 'home interior'],
-            pricing: ['price', 'cost', 'budget', 'fee', 'charge', 'rate', 'starting from', '₹'],
-            contact: ['contact', 'phone', 'call', 'whatsapp', 'email', 'address', 'location'],
-            consultation: ['consultation', 'meeting', 'visit', 'design', '3d', 'free'],
-            location: ['hyderabad', 'gachibowli', 'kondapur', 'kukatpally', 'hitech city']
-        };
-
-        // Check for greetings
-        if (responses.greeting.some(word => message.includes(word))) {
-            return "Hello! Welcome to Aura Interiors. I'm here to help you with your interior design needs. What can I assist you with today?";
-        }
-
-        // Check for services
-        if (responses.services.some(word => message.includes(word))) {
-            return "We specialize in modular kitchens, wardrobes, TV units, dining areas, and full home interiors. Our designs start from ₹1.5 Lakhs. Would you like to know more about any specific service?";
-        }
-
-        // Check for pricing
-        if (responses.pricing.some(word => message.includes(word))) {
-            return "Our interior packages start from ₹1.5 Lakhs for basic setups, going up to ₹15 Lakhs for luxury complete home makeovers. We offer transparent pricing with no hidden costs. Would you like a personalized quote?";
-        }
-
-        // Check for contact
-        if (responses.contact.some(word => message.includes(word))) {
-            return "You can reach us at +91 9059072432 or WhatsApp at +91 7981058016. Our email is lokeshgadhi4@gmail.com. We serve Gachibowli, Kondapur, Kukatpally, and Hitech City areas.";
-        }
-
-        // Check for consultation
-        if (responses.consultation.some(word => message.includes(word))) {
-            return "We offer free initial consultations! Our team will visit your space, understand your requirements, and provide 3D design options. Call us at +91 9059072432 to schedule your consultation.";
-        }
-
-        // Check for location
-        if (responses.location.some(word => message.includes(word))) {
-            return "We're based in Hyderabad and serve all major areas including Gachibowli, Kondapur, Kukatpally, Hitech City, and surrounding localities. Let us know your location for better assistance!";
-        }
-
-        // Default responses
-        const defaults = [
-            "I'd be happy to help you with that! Could you please provide more details about what you're looking for?",
-            "That's interesting! At Aura Interiors, we specialize in creating beautiful, functional spaces. What specific aspect of interior design are you interested in?",
-            "Thanks for your message! We have extensive experience in modular kitchens, wardrobes, and complete home interiors. How can I assist you today?",
-            "I understand you're interested in interior design. We offer end-to-end solutions from concept to completion. What would you like to know more about?"
-        ];
-
-        return defaults[Math.floor(Math.random() * defaults.length)];
-    };
-
-    // Event listeners
-    chatbotSend.addEventListener('click', sendMessage);
-    chatbotInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') {
-            sendMessage();
-        }
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-expanded') === 'true') return close();
+      links.classList.add('active'); button.setAttribute('aria-expanded', 'true');
+      button.setAttribute('aria-label', 'Close navigation menu'); icon?.classList.replace('fa-bars', 'fa-xmark');
+      document.body.classList.add('menu-open'); links.querySelector('a')?.focus();
     });
-});
+    links.addEventListener('click', e => { if (e.target.closest('a')) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && links.classList.contains('active')) close(true); });
+    addEventListener('resize', () => { if (innerWidth >= 769) close(); }, { passive: true });
+    addEventListener('scroll', () => nav.classList.toggle('scrolled', scrollY > 50), { passive: true });
 
+    const sectionLinks = [...links.querySelectorAll('a[href^="#"]')];
+    const sections = sectionLinks.map(link => document.querySelector(link.getAttribute('href'))).filter(Boolean);
+    const activate = id => sectionLinks.forEach(link => {
+      const active = link.getAttribute('href') === `#${id}`;
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+    });
+    if ('IntersectionObserver' in window && sections.length) {
+      const observer = new IntersectionObserver(entries => {
+        const visible = entries.filter(entry => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) activate(visible.target.id);
+      }, { rootMargin: '-18% 0px -68% 0px', threshold: [0, .2, .5] });
+      sections.forEach(section => observer.observe(section));
+    }
+  }
 
+  function anchors() {
+    document.addEventListener('click', e => {
+      const link = e.target.closest('a[href^="#"]'); if (!link) return;
+      const href = link.getAttribute('href'); if (!href || href === '#') return;
+      let target; try { target = document.querySelector(href); } catch (_) { return; }
+      if (!target) return; e.preventDefault();
+      target.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth', block: 'start' });
+      if (location.hash !== href) history.replaceState(null, '', href);
+      if (target.id === 'main-content') target.focus({ preventScroll: true });
+    });
+  }
 
+  function comparison() {
+    const slider = document.getElementById('compare-slider');
+    const before = document.querySelector('.img-before'); const line = document.querySelector('.slider-line'); const handle = document.querySelector('.slider-button');
+    if (!slider || !before || !line || !handle) return;
+    const update = () => { const value = `${slider.value}%`; before.style.width = value; line.style.left = value; handle.style.left = value; slider.setAttribute('aria-valuetext', `${slider.value}% of the before image visible`); };
+    slider.addEventListener('input', update); update();
+  }
+
+  function estimator() {
+    const form = document.getElementById('estimate-form'); const home = document.getElementById('estimate-home'); const scope = document.getElementById('estimate-scope'); const output = document.getElementById('estimate-output');
+    if (!form || !home || !scope || !output) return;
+    const update = () => { const amount = Number(home.value) * Number(scope.value); output.textContent = `Indicative starting point: ₹${amount.toFixed(amount % 1 ? 1 : 0)} lakh`; };
+    home.addEventListener('change', update); scope.addEventListener('change', update); update();
+  }
+
+  function forms() {
+    document.querySelectorAll('.contact-form').forEach(form => {
+      const button = form.querySelector('button[type="submit"]'); const label = button?.querySelector('.button-label');
+      const formError = form.querySelector('.form-level-error'); const success = form.querySelector('.form-success'); let pending = false;
+      form.querySelectorAll('input, select, textarea').forEach(field => field.addEventListener('input', () => { field.setCustomValidity?.(''); field.removeAttribute('aria-invalid'); const error = form.querySelector(`#${CSS.escape(field.id)}-error`); if (error) error.textContent = ''; }));
+      form.addEventListener('submit', async e => {
+        e.preventDefault(); if (pending) return; formError.textContent = ''; success.textContent = '';
+        let firstInvalid = null;
+        form.querySelectorAll('[required]').forEach(field => {
+          if (field.name === 'phone') {
+            const digits = field.value.replace(/\D/g, '');
+            field.setCustomValidity(/^(?:91)?[6-9]\d{9}$/.test(digits) ? '' : 'Enter a valid Indian mobile number.');
+          }
+          const error = form.querySelector(`#${CSS.escape(field.id)}-error`);
+          if (!field.checkValidity()) {
+            field.setAttribute('aria-invalid', 'true');
+            if (error) error.textContent = field.validity.valueMissing ? 'This field is required.' : field.validationMessage || 'Enter a valid value.';
+            firstInvalid ||= field;
+          }
+        });
+        if (firstInvalid) { formError.textContent = 'Please correct the highlighted fields.'; firstInvalid.focus(); return; }
+        if (form.elements.website?.value) return;
+        pending = true; form.setAttribute('aria-busy', 'true'); button.disabled = true; label.textContent = 'Sending…';
+        const values = Object.fromEntries(new FormData(form));
+        const createKey = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+        const payload = { ...values, consent:form.elements.consent?.checked === true, source_page:location.pathname, idempotency_key:form.dataset.idempotencyKey || createKey() };
+        form.dataset.idempotencyKey = payload.idempotency_key;
+        try {
+          const response = await fetch(form.action, { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify(payload) });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.success !== true) {
+            if (result.fields) Object.entries(result.fields).forEach(([name, message]) => { const field = form.elements[name]; const error = field?.id && form.querySelector(`#${CSS.escape(field.id)}-error`); if (field) field.setAttribute('aria-invalid','true'); if (error) error.textContent = message; });
+            throw new Error(result.error || 'submission_failed');
+          }
+          const emailNote = result.confirmationEmailSent ? ' A confirmation email is on its way.' : ' Your inquiry is saved; email confirmation may be delayed.';
+          success.textContent = `Thank you—your inquiry was saved. Reference: ${result.reference}.${emailNote}`;
+          window.gtag?.('event','form_submit',{ event_category:'conversion', event_label:'Verified Contact Form', value:1, currency:'INR' });
+          form.reset(); delete form.dataset.idempotencyKey; success.focus?.();
+        } catch (error) {
+          formError.textContent = error.message === 'rate_limited' ? 'Too many attempts. Please wait 15 minutes or contact us by phone.' : 'We could not save your inquiry. Your entries are still here—please try again or use WhatsApp.';
+        } finally {
+          pending = false; form.removeAttribute('aria-busy'); button.disabled = false; label.textContent = 'Send inquiry';
+        }
+      });
+    });
+  }
+
+  function tracking() {
+    document.querySelectorAll('a[href*="wa.me"]').forEach(link => link.addEventListener('click', () => {
+      window.gtag?.('event', 'whatsapp_click', { event_category: 'conversion', event_label: 'WhatsApp Lead' });
+    }));
+  }
+
+  function chatbot() {
+    const toggle = document.getElementById('chatbot-toggle'); const panel = document.getElementById('chatbot-container'); const closeButton = document.getElementById('chatbot-close');
+    const input = document.getElementById('chatbot-input'); const send = document.getElementById('chatbot-send'); const messages = document.getElementById('chatbot-messages');
+    if (![toggle, panel, closeButton, input, send, messages].every(Boolean)) return;
+    const close = () => { panel.classList.remove('active'); toggle.setAttribute('aria-expanded', 'false'); toggle.focus(); };
+    const open = () => { panel.classList.add('active'); toggle.setAttribute('aria-expanded', 'true'); input.focus(); };
+    toggle.addEventListener('click', () => panel.classList.contains('active') ? close() : open()); closeButton.addEventListener('click', close);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel.classList.contains('active')) close(); });
+    const add = (text, type) => { const row = document.createElement('div'); row.className = `message ${type}-message`; const content = document.createElement('div'); content.className = 'message-content'; content.textContent = text; row.append(content); messages.append(row); messages.scrollTop = messages.scrollHeight; };
+    const reply = text => /price|cost|budget|rate/i.test(text) ? 'Complete home interior packages start from ₹1.5 lakh. The final quote depends on the rooms, materials and scope.' : /contact|phone|call|whatsapp|email/i.test(text) ? 'Call +91 9059072432, WhatsApp +91 7981058016, or email lokeshgadhi4@gmail.com.' : /service|kitchen|wardrobe|tv|dining/i.test(text) ? 'We design modular kitchens, wardrobes, TV units, dining areas and complete home interiors across Hyderabad.' : 'Tell me which rooms you are planning and your Hyderabad locality, and I can point you to the most relevant service.';
+    const submit = () => { const text = input.value.trim(); if (!text) return; add(text, 'user'); input.value = ''; setTimeout(() => add(reply(text), 'bot'), reducedMotion.matches ? 0 : 300); };
+    const quick = document.createElement('div'); quick.className = 'chatbot-quick-actions';
+    ['Pricing','Complete home','Modular kitchen','Contact'].forEach(text => { const button = document.createElement('button'); button.type = 'button'; button.textContent = text; button.addEventListener('click', () => { input.value = text; submit(); }); quick.append(button); });
+    messages.after(quick);
+    send.addEventListener('click', submit); input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  }
+
+  function particles() {
+    const canvas = document.getElementById('hero-canvas');
+    if (!canvas || reducedMotion.matches || typeof window.THREE === 'undefined') { canvas?.remove(); return; }
+    const test = document.createElement('canvas'); if (!test.getContext('webgl2') && !test.getContext('webgl')) { canvas.remove(); return; }
+    let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false }); } catch (_) { canvas.remove(); return; }
+    const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 100); camera.position.z = 4; let frame = 0;
+    const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.Float32BufferAttribute([], 3)); const points = new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xd4af37, size: 0.025 })); scene.add(points);
+    const animate = () => { if (document.hidden) return; frame = requestAnimationFrame(animate); points.rotation.y += 0.001; renderer.render(scene, camera); }; animate();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelAnimationFrame(frame); else animate(); });
+  }
+
+  const hideLoader = () => { const loader = document.querySelector('.page-loader'); if (!loader) return; loader.classList.add('hidden'); setTimeout(() => loader.remove(), reducedMotion.matches ? 0 : 500); };
+  document.addEventListener('DOMContentLoaded', () => [['navigation',navigation],['anchors',anchors],['comparison',comparison],['estimator',estimator],['forms',forms],['tracking',tracking],['assistant',chatbot],['particles',particles]].forEach(([name, fn]) => safely(name, fn)));
+  addEventListener('load', hideLoader, { once: true }); setTimeout(hideLoader, 3000);
+})();
