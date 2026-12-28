@@ -65,8 +65,20 @@
   function estimator() {
     const form = document.getElementById('estimate-form'); const home = document.getElementById('estimate-home'); const scope = document.getElementById('estimate-scope'); const output = document.getElementById('estimate-output');
     if (!form || !home || !scope || !output) return;
-    const update = () => { const amount = Number(home.value) * Number(scope.value); output.textContent = `Indicative starting point: ₹${amount.toFixed(amount % 1 ? 1 : 0)} lakh`; };
-    home.addEventListener('change', update); scope.addEventListener('change', update); update();
+    const update = () => {
+      const amount = Number(home.value) * Number(scope.value);
+      output.textContent = home.value === 'custom' ? 'Custom quote — share your villa floor plan.' : `Indicative starting point: ₹${amount.toFixed(amount % 1 ? 1 : 0)} lakh`;
+    };
+    form.addEventListener('submit', e => e.preventDefault());
+    home.addEventListener('change', update); scope.addEventListener('change', update);
+    document.getElementById('estimate-quote')?.addEventListener('click', () => {
+      const project = document.querySelector('#contact [name="project"]');
+      const message = document.querySelector('#contact [name="message"]');
+      if (project && !project.value) project.value = 'Complete home interiors';
+      if (message && !message.value.trim()) message.value = `Home: ${home.selectedOptions[0].textContent}. Scope: ${scope.selectedOptions[0].textContent}. ${output.textContent}.`;
+      window.gtag?.('event','estimate_consultation',{event_category:'conversion',home_type:home.selectedOptions[0].textContent});
+    });
+    update();
   }
 
   function forms() {
@@ -117,9 +129,64 @@
   }
 
   function tracking() {
-    document.querySelectorAll('a[href*="wa.me"]').forEach(link => link.addEventListener('click', () => {
-      window.gtag?.('event', 'whatsapp_click', { event_category: 'conversion', event_label: 'WhatsApp Lead' });
+    document.addEventListener('click', e => {
+      const link = e.target.closest('a[href]'); if (!link) return;
+      const href = link.getAttribute('href');
+      const event = /wa\.me\//.test(href) ? 'whatsapp_click' : href.startsWith('tel:') ? 'phone_click' : /instagram\.com\//.test(href) ? 'instagram_click' : href.startsWith('mailto:') ? 'email_click' : /#contact$/.test(href) ? 'consultation_click' : null;
+      if (event) window.gtag?.('event', event, {event_category:'conversion', page_path:location.pathname});
+    });
+  }
+
+  function designGallery() {
+    const links = document.querySelectorAll('[data-gallery-open]');
+    if (!links.length || typeof HTMLDialogElement === 'undefined') return;
+    const dialog = document.createElement('dialog'); dialog.className = 'gallery-dialog';
+    dialog.setAttribute('aria-label','Enlarged design photo');
+    const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Close photo';
+    const photo = document.createElement('img'); const caption = document.createElement('p');
+    dialog.append(close,photo,caption); document.body.append(dialog);
+    let restore;
+    links.forEach(link => link.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault(); restore = link; const img = link.querySelector('img');
+      photo.src = link.href; photo.alt = img.alt; caption.textContent = img.alt;
+      dialog.showModal(); close.focus();
     }));
+    close.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => { photo.removeAttribute('src'); restore?.focus(); });
+    dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  }
+
+  function clientStories() {
+    const content = window.annapurnaContent;
+    if (!content) return;
+    const element = (tag, text, className) => {
+      const node = document.createElement(tag); if (text) node.textContent = text;
+      if (className) node.className = className; return node;
+    };
+    const projects = Array.isArray(content.projects) ? content.projects : [];
+    const grid = document.getElementById('project-grid');
+    const approved = projects.filter(p => p.approved === true && p.title && p.scope && p.location &&
+      typeof p.image === 'string' && /^\/(?!\/)[a-z0-9/_-]+\.(?:webp|jpe?g|png)$/i.test(p.image));
+    if (grid && approved.length) {
+      approved.forEach(project => {
+        const card = element('article',null,'project-card');
+        const img = element('img'); img.src = project.image; img.alt = project.title; img.loading = 'lazy'; img.decoding = 'async';
+        card.append(img,element('h3',project.title),element('p',project.location,'project-location'),element('p',project.scope));
+        const details = element('a','Discuss a similar project','cta-btn outline'); details.href = '#contact'; card.append(details); grid.append(card);
+      });
+      document.getElementById('completed-projects').hidden = false;
+    }
+    const reviewGrid = document.getElementById('review-grid');
+    const reviews = Array.isArray(content.reviews) ? content.reviews.filter(r => r.approved === true && r.quote && r.name) : [];
+    if (reviewGrid && reviews.length) {
+      reviews.forEach(review => {
+        const card = element('figure',null,'review-card');
+        card.append(element('blockquote',review.quote),element('figcaption',review.name + (review.project ? ' · '+review.project : '')));
+        reviewGrid.append(card);
+      });
+      document.getElementById('client-stories').hidden = false;
+    }
   }
 
   function chatbot() {
@@ -151,6 +218,6 @@
   }
 
   const hideLoader = () => { const loader = document.querySelector('.page-loader'); if (!loader) return; loader.classList.add('hidden'); setTimeout(() => loader.remove(), reducedMotion.matches ? 0 : 500); };
-  document.addEventListener('DOMContentLoaded', () => [['navigation',navigation],['anchors',anchors],['comparison',comparison],['estimator',estimator],['forms',forms],['tracking',tracking],['assistant',chatbot],['particles',particles]].forEach(([name, fn]) => safely(name, fn)));
+  document.addEventListener('DOMContentLoaded', () => [['navigation',navigation],['anchors',anchors],['comparison',comparison],['estimator',estimator],['forms',forms],['tracking',tracking],['gallery',designGallery],['client stories',clientStories],['assistant',chatbot],['particles',particles]].forEach(([name, fn]) => safely(name, fn)));
   addEventListener('load', hideLoader, { once: true }); setTimeout(hideLoader, 3000);
 })();

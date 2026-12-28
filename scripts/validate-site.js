@@ -22,12 +22,27 @@ for (const file of files) {
   for (const pattern of [/<meta property="og:site_name" content="Annapurna Interiors">/i, /<meta property="og:image:alt" content="[^"]+">/i, /<meta name="twitter:image:alt" content="[^"]+">/i]) if (!pattern.test(html)) fail(file, 'social preview metadata is incomplete');
   if (!/<meta name="robots" content="index, follow">/i.test(html)) fail(file, 'production robots directive is missing');
   if (!/<script src="\/site-runtime\.js"><\/script>/i.test(html)) fail(file, 'preview noindex runtime is missing');
+  if (file !== 'index.html' && canonical !== siteUrl + '/' + file.replace(/\.html$/, '')) fail(file,'canonical must use clean route');
   const ids = [...html.matchAll(/\bid="([^"]+)"/gi)].map(match => match[1]);
   for (const id of new Set(ids)) if (ids.filter(value => value === id).length > 1) fail(file, `duplicate id ${id}`);
   for (const match of html.matchAll(/<a\b[^>]*target="_blank"[^>]*>/gi)) if (!/rel="[^"]*noopener[^"]*noreferrer/i.test(match[0])) fail(file, 'unsafe _blank link');
   for (const match of html.matchAll(/<img\b[^>]*>/gi)) { if (!/\balt="[^"]*"/i.test(match[0])) fail(file, 'image missing alt'); if (!/\bwidth="\d+"/i.test(match[0]) || !/\bheight="\d+"/i.test(match[0])) fail(file, 'image missing dimensions'); }
   for (const match of html.matchAll(/<(?:img|script|link)\b[^>]*(?:src|href)="(\/[^"?#]+)[^"]*"/gi)) { const asset = path.join(root, match[1].slice(1)); if (!fs.existsSync(asset)) fail(file, `missing asset ${match[1]}`); }
   for (const match of html.matchAll(/href="(\/[^"#?]+\.html)(?:#[^"]*)?"/gi)) if (!fs.existsSync(path.join(root, match[1].slice(1)))) fail(file, `broken internal link ${match[1]}`);
+  const hrefPattern = /<a\b[^>]*\bhref="(\/[^"#?]*|)(?:#([^"?]+))?"/gi;
+  for (const match of html.matchAll(hrefPattern)) {
+    const linkPath = match[1];
+    // Bare #anchors are resolved in the source document; / is the homepage.
+    const targetFile = linkPath === '' ? file : linkPath === '/' ? 'index.html' : linkPath.slice(1).replace(/\/$/,'');
+    const candidate = targetFile.endsWith('.html') ? targetFile : targetFile + '.html';
+    if (/\.[a-z0-9]+$/i.test(targetFile) && !targetFile.endsWith('.html')) continue;
+    const target = path.join(root,candidate);
+    if (!fs.existsSync(target)) { fail(file, `broken internal route ${linkPath}`); continue; }
+    if (match[2]) {
+      const targetHtml = fs.readFileSync(target,'utf8');
+      if (!targetHtml.includes(`id="${match[2]}"`)) fail(file,`missing anchor ${linkPath}#${match[2]}`);
+    }
+  }
   if (file !== 'privacy-policy.html') {
     if (!/id="mobile-menu"[^>]+aria-expanded="false"[^>]+aria-controls=/i.test(html)) fail(file, 'mobile menu is incomplete');
     if (!/<form class="contact-form" action="\/api\/leads"/i.test(html)) fail(file, 'contact form is not connected to the lead API');
