@@ -182,10 +182,15 @@
     if (reviewGrid && reviews.length) {
       reviews.forEach(review => {
         const card = element('figure',null,'review-card');
-        card.append(element('blockquote',review.quote),element('figcaption',review.name + (review.project ? ' · '+review.project : '')));
+        if (Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5) {
+          const rating = element('div','★'.repeat(review.rating) + '☆'.repeat(5-review.rating),'review-rating');
+          rating.setAttribute('role','img'); rating.setAttribute('aria-label',review.rating + ' out of 5 stars'); card.append(rating);
+        }
+        const context = [review.name, review.project, review.location].filter(Boolean).join(' · ');
+        card.append(element('blockquote',review.quote),element('figcaption',context));
         reviewGrid.append(card);
       });
-      document.getElementById('client-stories').hidden = false;
+      reviewGrid.hidden = false;
     }
   }
 

@@ -34,9 +34,15 @@ test('service pages have distinct hero art, gallery anchors and contextual forms
  }
  assert.equal(heroSources.size,Object.keys(services).length);
 });
-test('verified-content layouts remain hidden until owner supplies approved content',()=>{
+test('approved-content cards stay hidden but testimonial invitation is visible',()=>{
  assert.match(html,/id="completed-projects"[^>]*hidden/);
- assert.match(html,/id="client-stories"[^>]*hidden/);
+ assert.doesNotMatch(html,/id="client-stories"[^>]*hidden/);
+ assert.match(html,/id="review-grid"[^>]*hidden/);
+ assert.match(html,/Client testimonials/);
+ assert.match(html,/Share Your Experience/);
+ assert.match(html, /href="https:\/\/wa\.me\/917981058016\?text=Hi%20Annapurna%20Interiors/);
+ assert.match(html, /href="#client-stories">Testimonials/);
+ assert.match(read('script.js'), /reviewGrid\.hidden = false/);
  const window={};vm.runInNewContext(read('site-content.js'),{window});
  assert.equal(window.annapurnaContent.projects.length,0);
  assert.equal(window.annapurnaContent.reviews.length,0);
