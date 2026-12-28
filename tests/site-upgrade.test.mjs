@@ -49,14 +49,14 @@ test('approved-content cards stay hidden but testimonial invitation is visible',
 });
 test('sitemap lists each clean canonical URL without legacy extension',()=>{
  const sitemap=read('sitemap.xml');
- for(const f of readdirSync(new URL('../',import.meta.url)).filter(f=>f.endsWith('.html'))){
+ for(const f of readdirSync(new URL('../',import.meta.url)).filter(f=>f.endsWith('.html')&&!['admin.html','customer-portal.html'].includes(f))){
    const route=f==='index.html'?'/':'/'+f.replace(/\.html$/,'');
    assert.ok(sitemap.includes('<loc>https://annapurnainterior.in'+route+'</loc>'),route);
  }
  assert.doesNotMatch(sitemap, /<loc>[^<]*\.html<\/loc>/);
 });
 test('all enquiry forms keep supported API fields, consent and email-free WhatsApp alternative',()=>{
- for(const f of readdirSync(new URL('../',import.meta.url)).filter(f=>f.endsWith('.html')&&f!=='privacy-policy.html')){
+ for(const f of readdirSync(new URL('../',import.meta.url)).filter(f=>f.endsWith('.html')&&!['privacy-policy.html','admin.html','customer-portal.html','project-portfolio.html','quote-builder.html','materials-catalogue.html','book-consultation.html','design-visualizer.html'].includes(f))){
   const page=read(f);
   assert.match(page,/class="contact-form" action="\/api\/leads"/);
   for(const field of ['name','phone','email','project','consent'])assert.match(page,new RegExp('name="'+field+'"[^>]*required'));

@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "sync:site-url": "node scripts/sync-site-url.js",
-    "lint": "node scripts/validate-site.js && node --check script.js && node --check site-runtime.js && node --check api/leads.mjs && node --check netlify/functions/leads.mjs",
+    "lint": "node scripts/validate-site.js && node --check script.js && node --check site-runtime.js && node --check api/leads.mjs && node --check netlify/functions/leads.mjs && node --check suite.js && node --check suite-public.js && node --check suite-admin.js && node --check suite-math.js && node --check suite-analytics.js && node --check api/suite.mjs && node --check api/suite-ai.mjs && node --check netlify/functions/suite.mjs && node --check netlify/functions/suite-ai.mjs",
     "test": "node --test tests/*.test.mjs",
-    "build": "node scripts/build-site.js"
+    "build": "node scripts/build-site.js",
+    "suite:secrets": "node scripts/create-suite-secrets.mjs"
   }
 }

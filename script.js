@@ -132,7 +132,7 @@
     document.addEventListener('click', e => {
       const link = e.target.closest('a[href]'); if (!link) return;
       const href = link.getAttribute('href');
-      const event = /wa\.me\//.test(href) ? 'whatsapp_click' : href.startsWith('tel:') ? 'phone_click' : /instagram\.com\//.test(href) ? 'instagram_click' : href.startsWith('mailto:') ? 'email_click' : /#contact$/.test(href) ? 'consultation_click' : null;
+      const event = /^\/(?:project-portfolio|quote-builder|materials-catalogue|book-consultation|design-visualizer)$/.test(href) ? 'planning_tool_click' : /wa\.me\//.test(href) ? 'whatsapp_click' : href.startsWith('tel:') ? 'phone_click' : /instagram\.com\//.test(href) ? 'instagram_click' : href.startsWith('mailto:') ? 'email_click' : /#contact$/.test(href) ? 'consultation_click' : null;
       if (event) window.gtag?.('event', event, {event_category:'conversion', page_path:location.pathname});
     });
   }
@@ -157,8 +157,9 @@
     dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
   }
 
-  function clientStories() {
-    const content = window.annapurnaContent;
+  async function clientStories() {
+    if (!document.getElementById('project-grid') && !document.getElementById('review-grid')) return;
+    const content = window.loadAnnapurnaContent ? await window.loadAnnapurnaContent() : window.annapurnaContent;
     if (!content) return;
     const element = (tag, text, className) => {
       const node = document.createElement(tag); if (text) node.textContent = text;

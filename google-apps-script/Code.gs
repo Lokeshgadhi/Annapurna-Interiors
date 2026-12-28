@@ -5,6 +5,7 @@ function doPost(event) {
   const lock = LockService.getScriptLock();
   try {
     const data = JSON.parse(event.postData.contents || '{}');
+    if (typeof data.action === 'string' && data.action.indexOf('suite_') === 0) return suiteDispatch(data);
     const expectedSecret = PropertiesService.getScriptProperties().getProperty('SHARED_SECRET');
     if (!expectedSecret || data.secret !== expectedSecret) return output({ success:false, error:'unauthorized' });
     if (!data.idempotency_key || !data.email || !data.name || !data.phone || !data.project || data.consent !== true) return output({ success:false, error:'validation' });
