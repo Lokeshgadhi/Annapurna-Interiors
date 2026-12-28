@@ -14,11 +14,11 @@
 
 ## Publish real projects and testimonials (owner approval needed)
 
-The homepage's completed-project and client-story sections are styled and automatically revealed when approved items are added in site-content.js. Keep the arrays empty until you have real, permission-cleared content. These design galleries use existing assets as inspiration; no gallery is represented as a verified whole-property case study.
+The homepage displays a client-feedback invitation linking to the existing business WhatsApp number. The testimonial cards and completed-project section are automatically revealed when approved items are added in site-content.js. Keep the arrays empty until you have real, permission-cleared content. These design galleries use existing assets as inspiration; no gallery is represented as a verified whole-property case study.
 
 For each finished project, collect the project title, broad locality (no private home address), scope, approved photography and consent to publish. In the projects array add an object with approved: true, title, location, scope, and image (a local URL under the existing build image directories). For a full individual case study, also collect room photos, agreed materials, before/after images, video link and any owner-approved contextual details. Add a dedicated page with a unique title, canonical, metadata and sitemap entry once those facts exist.
 
-For each testimonial, obtain permission to publish the exact feedback and displayed name. Add an object to reviews with approved: true, name, quote, and optional project. Do not fabricate ratings, fill these arrays using generated text, or infer reviews from photos.
+For each testimonial, obtain permission to publish the exact feedback and displayed name. Add an object to reviews with approved: true, name, quote, and optional project, broad location, and rating (integer 1–5, only if explicitly supplied by the customer). Do not fabricate ratings, fill these arrays using generated text, or infer reviews from photos.
 
 Suggested message to request feedback (send manually after project handover):
 
