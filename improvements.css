@@ -154,3 +154,5 @@ body:has(#chatbot-container.active) .floating-whatsapp { display: none; }
   .feedback-action { justify-items: stretch; }
   .feedback-action .cta-btn { justify-content: center; }
 }
+
+.planning-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}.planning-link{display:block;min-width:0;overflow:hidden;border:1px solid rgba(255,255,255,.15);border-radius:12px;background:#14171d;color:#fff;text-decoration:none}.planning-link img{width:100%;height:190px;object-fit:cover;display:block}.planning-link>div{padding:1.1rem}.planning-link h3{font:600 1.6rem/1.15 var(--font-heading);margin:0 0 .6rem}.planning-link p{font-size:.88rem;min-height:4rem}.planning-link span{color:var(--accent-hover);font-size:.8rem;font-weight:650}.planning-link:hover{border-color:var(--accent)}.planning-tools .gallery-cta .cta-btn{margin:.25rem}@media(max-width:1000px){.planning-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.planning-grid{grid-template-columns:1fr}.planning-link img{height:180px}.planning-link p{min-height:0}}

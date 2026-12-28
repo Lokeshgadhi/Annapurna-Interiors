@@ -6,6 +6,8 @@ const siteUrl = String(config.siteUrl || '').replace(/\/$/, '');
 const defaultImageUrl = `${siteUrl}${config.defaultImage}`;
 const files = fs.readdirSync(root).filter(file => file.endsWith('.html'));
 const errors = [];
+const privatePages=new Set(['admin.html','customer-portal.html']);
+const toolPages=new Set(['project-portfolio.html','quote-builder.html','materials-catalogue.html','book-consultation.html','design-visualizer.html',...privatePages]);
 const fail = (file, message) => errors.push(`${file}: ${message}`);
 for (const file of files) {
   const html = fs.readFileSync(path.join(root, file), 'utf8');
@@ -20,7 +22,7 @@ for (const file of files) {
   if (ogImage !== defaultImageUrl) fail(file, `og:image must use ${defaultImageUrl}`);
   if (twitterImage !== defaultImageUrl) fail(file, `twitter:image must use ${defaultImageUrl}`);
   for (const pattern of [/<meta property="og:site_name" content="Annapurna Interiors">/i, /<meta property="og:image:alt" content="[^"]+">/i, /<meta name="twitter:image:alt" content="[^"]+">/i]) if (!pattern.test(html)) fail(file, 'social preview metadata is incomplete');
-  if (!/<meta name="robots" content="index, follow">/i.test(html)) fail(file, 'production robots directive is missing');
+  if (privatePages.has(file) ? !/<meta name="robots" content="noindex, nofollow">/i.test(html) : !/<meta name="robots" content="index, follow">/i.test(html)) fail(file, 'incorrect robots directive');
   if (!/<script src="\/site-runtime\.js"><\/script>/i.test(html)) fail(file, 'preview noindex runtime is missing');
   if (file !== 'index.html' && canonical !== siteUrl + '/' + file.replace(/\.html$/, '')) fail(file,'canonical must use clean route');
   const ids = [...html.matchAll(/\bid="([^"]+)"/gi)].map(match => match[1]);
@@ -43,11 +45,16 @@ for (const file of files) {
       if (!targetHtml.includes(`id="${match[2]}"`)) fail(file,`missing anchor ${linkPath}#${match[2]}`);
     }
   }
-  if (file !== 'privacy-policy.html') {
+  if (file !== 'privacy-policy.html' && !toolPages.has(file)) {
     if (!/id="mobile-menu"[^>]+aria-expanded="false"[^>]+aria-controls=/i.test(html)) fail(file, 'mobile menu is incomplete');
     if (!/<form class="contact-form" action="\/api\/leads"/i.test(html)) fail(file, 'contact form is not connected to the lead API');
     if (!/name="consent"[^>]+required/i.test(html)) fail(file, 'contact consent is missing');
     for (const form of html.matchAll(/<form\b[\s\S]*?<\/form>/gi)) { for (const control of form[0].matchAll(/<(?:input|select|textarea)\b[^>]*id="([^"]+)"[^>]*>/gi)) if (!new RegExp(`<label[^>]+for="${control[1]}"`, 'i').test(form[0])) fail(file, `unlabelled form control ${control[1]}`); }
+  }
+  if(toolPages.has(file)) {
+    if(!html.includes('aria-controls="suite-nav"'))fail(file,'tool navigation is incomplete');
+    if(file==='book-consultation.html'&&!/id="booking-form"/.test(html))fail(file,'booking request form missing');
+    for (const form of html.matchAll(/<form\b[\s\S]*?<\/form>/gi)) { for (const control of form[0].matchAll(/<(?:input|select|textarea)\b[^>]*id="([^"]+)"[^>]*>/gi)) if (!new RegExp('<label[^>]+for="'+control[1]+'"','i').test(form[0])) fail(file,'unlabelled form control '+control[1]); }
   }
   try {
     for (const block of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/gi)) {

@@ -1,0 +1,10 @@
+import {createHash,randomBytes} from 'node:crypto';
+const key=randomBytes(32).toString('hex');
+console.log('Store securely in your password manager. This is the ADMIN ACCESS KEY, never commit or send it:');
+console.log(key);
+console.log('\nNetlify environment variables (Functions scope, Production only):');
+console.log('ADMIN_KEY_SHA256='+createHash('sha256').update(key).digest('hex'));
+console.log('SUITE_SESSION_SECRET='+randomBytes(48).toString('hex'));
+const shared=randomBytes(32).toString('hex');
+console.log('SUITE_SHARED_SECRET='+shared);
+console.log('\nAdd the identical SUITE_SHARED_SECRET to Google Apps Script Script Properties. Do not commit these values to GitHub.');
